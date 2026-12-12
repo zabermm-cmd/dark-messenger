@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "838108322103",
+    "project_id": "dark-messenger-14ae1",
+    "storage_bucket": "dark-messenger-14ae1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:838108322103:android:e920d7b01216f71fdee2b2",
+        "android_client_info": {
+          "package_name": "com.darkmessenger.dark_messenger"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBgz6fcrp570c3htCArQ11_w8EyktHSmhQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

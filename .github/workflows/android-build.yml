@@ -1,3 +1,4 @@
+
 name: DARK MESSENGER Android Build
 
 on:
@@ -39,6 +40,91 @@ jobs:
       - name: Add App Source
         run: |
           cp app/lib/main.dart build_app/lib/main.dart
+
+      - name: Configure Firebase
+        run: |
+          mkdir -p build_app/android/app
+          cp firebase/google-services.json build_app/android/app/google-services.json
+
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import re
+
+          root = pathlib.Path("build_app/android")
+
+          settings = next(
+              p for p in [root / "settings.gradle.kts", root / "settings.gradle"]
+              if p.exists()
+          )
+          app_gradle = next(
+              p for p in [root / "app/build.gradle.kts", root / "app/build.gradle"]
+              if p.exists()
+          )
+
+          is_kts = settings.name.endswith(".kts")
+          if is_kts:
+              settings_line = '    id("com.google.gms.google-services") version "4.4.2" apply false\n'
+              app_line = '    id("com.google.gms.google-services")\n'
+          else:
+              settings_line = "    id 'com.google.gms.google-services' version '4.4.2' apply false\n"
+              app_line = "    id 'com.google.gms.google-services'\n"
+
+          for path, line in [(settings, settings_line), (app_gradle, app_line)]:
+              content = path.read_text()
+              if "com.google.gms.google-services" not in content:
+                  content = re.sub(r"plugins\s*\{", lambda m: m.group(0) + "\n" + line, content, count=1)
+              path.write_text(content)
+
+          content = app_gradle.read_text()
+          if app_gradle.name.endswith(".kts"):
+              content = content.replace(
+                  "minSdk = flutter.minSdkVersion",
+                  "minSdk = 23"
+              )
+          else:
+              content = content.replace(
+                  "minSdkVersion flutter.minSdkVersion",
+                  "minSdkVersion 23"
+              )
+          app_gradle.write_text(content)
+
+          data = json.loads(pathlib.Path("firebase/google-services.json").read_text())
+          project = data["project_info"]
+          client = next(
+              c for c in data["client"]
+              if c["client_info"]["android_client_info"]["package_name"]
+              == "com.darkmessenger.dark_messenger"
+          )
+
+          options = {
+              "apiKey": client["api_key"][0]["current_key"],
+              "appId": client["client_info"]["mobilesdk_app_id"],
+              "messagingSenderId": project["project_number"],
+              "projectId": project["project_id"],
+          }
+
+          if project.get("storage_bucket"):
+              options["storageBucket"] = project["storage_bucket"]
+
+          dart = """import 'package:firebase_core/firebase_core.dart';
+
+          class DefaultFirebaseOptions {
+            static const FirebaseOptions android = FirebaseOptions(
+          """
+          for key, value in options.items():
+              dart += f"    {key}: {json.dumps(value)},\n"
+          dart += """  );
+          }
+          """
+
+          pathlib.Path("build_app/lib/firebase_options.dart").write_text(dart)
+          print("Firebase Android configuration prepared.")
+          PY
+
+      - name: Add Firebase Dependencies
+        working-directory: build_app
+        run: flutter pub add firebase_core firebase_auth
 
       - name: Get Dependencies
         working-directory: build_app
