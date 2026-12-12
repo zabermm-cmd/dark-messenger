@@ -1,0 +1,57 @@
+name: DARK MESSENGER Android Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Create Android Project
+        run: |
+          flutter create \
+            --platforms=android \
+            --org com.darkmessenger \
+            --project-name dark_messenger \
+            build_app
+
+      - name: Add App Source
+        run: |
+          cp app/lib/main.dart build_app/lib/main.dart
+
+      - name: Get Dependencies
+        working-directory: build_app
+        run: flutter pub get
+
+      - name: Build Release APK
+        working-directory: build_app
+        run: flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DARK-MESSENGER-APK
+          path: build_app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
