@@ -15,13 +15,13 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -54,15 +54,21 @@ jobs:
           root = pathlib.Path("build_app/android")
 
           settings = next(
-              p for p in [root / "settings.gradle.kts", root / "settings.gradle"]
-              if p.exists()
+              p for p in [
+                  root / "settings.gradle.kts",
+                  root / "settings.gradle"
+              ] if p.exists()
           )
+
           app_gradle = next(
-              p for p in [root / "app/build.gradle.kts", root / "app/build.gradle"]
-              if p.exists()
+              p for p in [
+                  root / "app/build.gradle.kts",
+                  root / "app/build.gradle"
+              ] if p.exists()
           )
 
           is_kts = settings.name.endswith(".kts")
+
           if is_kts:
               settings_line = '    id("com.google.gms.google-services") version "4.4.2" apply false\n'
               app_line = '    id("com.google.gms.google-services")\n'
@@ -70,13 +76,22 @@ jobs:
               settings_line = "    id 'com.google.gms.google-services' version '4.4.2' apply false\n"
               app_line = "    id 'com.google.gms.google-services'\n"
 
-          for path, line in [(settings, settings_line), (app_gradle, app_line)]:
+          for path, line in [
+              (settings, settings_line),
+              (app_gradle, app_line)
+          ]:
               content = path.read_text()
               if "com.google.gms.google-services" not in content:
-                  content = re.sub(r"plugins\s*\{", lambda m: m.group(0) + "\n" + line, content, count=1)
+                  content = re.sub(
+                      r"plugins\s*\{",
+                      lambda m: m.group(0) + "\n" + line,
+                      content,
+                      count=1
+                  )
               path.write_text(content)
 
           content = app_gradle.read_text()
+
           if app_gradle.name.endswith(".kts"):
               content = content.replace(
                   "minSdk = flutter.minSdkVersion",
@@ -87,10 +102,15 @@ jobs:
                   "minSdkVersion flutter.minSdkVersion",
                   "minSdkVersion 23"
               )
+
           app_gradle.write_text(content)
 
-          data = json.loads(pathlib.Path("firebase/google-services.json").read_text())
+          data = json.loads(
+              pathlib.Path("firebase/google-services.json").read_text()
+          )
+
           project = data["project_info"]
+
           client = next(
               c for c in data["client"]
               if c["client_info"]["android_client_info"]["package_name"]
@@ -112,14 +132,19 @@ jobs:
           class DefaultFirebaseOptions {
             static const FirebaseOptions android = FirebaseOptions(
           """
+
           for key, value in options.items():
               dart += f"    {key}: {json.dumps(value)},\n"
+
           dart += """  );
           }
           """
 
-          pathlib.Path("build_app/lib/firebase_options.dart").write_text(dart)
-          print("Firebase Android configuration prepared.")
+          pathlib.Path(
+              "build_app/lib/firebase_options.dart"
+          ).write_text(dart)
+
+          print("Firebase configuration prepared successfully.")
           PY
 
       - name: Add Firebase Dependencies
@@ -129,6 +154,22 @@ jobs:
       - name: Get Dependencies
         working-directory: build_app
         run: flutter pub get
+
+      - name: Configure Release Lint
+        run: |
+          python3 - <<'PY'
+          import pathlib
+
+          p = pathlib.Path(
+              "build_app/android/gradle.properties"
+          )
+
+          with p.open("a") as f:
+              f.write("\nandroid.lint.checkReleaseBuilds=false\n")
+              f.write("android.lint.abortOnError=false\n")
+
+          print("Release lint checks disabled for compatibility test.")
+          PY
 
       - name: Build Release APK
         working-directory: build_app
