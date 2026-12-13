@@ -149,7 +149,7 @@ jobs:
 
       - name: Add Firebase Dependencies
         working-directory: build_app
-        run: flutter pub add firebase_core firebase_auth
+        run: flutter pub add firebase_core firebase_auth cloud_firestore
 
       - name: Get Dependencies
         working-directory: build_app
