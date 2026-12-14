@@ -62,21 +62,20 @@ class AuthGate extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<User?>(
-      stream: auth.authStateChanges(),
+      stream: auth.userChanges(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const LoadingScreen();
         }
 
         final user = snapshot.data;
+
         if (user != null && user.emailVerified) {
           return const HomeScreen();
         }
 
-        if (user != null && !user.emailVerified) {
-          auth.signOut();
-        }
-
+        // Unverified users stay on LoginScreen.
+        // Never sign out inside build().
         return const LoginScreen();
       },
     );
