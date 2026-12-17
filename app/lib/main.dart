@@ -333,7 +333,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       if (mounted) showNotice(context, authError(e));
     } catch (e) {
       if (mounted) {
-        showNotice(context, 'Account creation failed. Try again.');
+        debugPrint('REGISTRATION ERROR: $e');
+        showNotice(context, 'Registration Error: $e');
       }
     } finally {
       if (mounted) setState(() => loading = false);
